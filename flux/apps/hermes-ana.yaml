@@ -97,7 +97,7 @@ spec:
         command:
           - /bin/sh
           - -ec
-        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-9e17b88
+        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.5-22da957
         imagePullPolicy: IfNotPresent
         name: fix-data-ownership
         securityContext:
@@ -129,7 +129,7 @@ spec:
     fullnameOverride: hermes-ana
     image:
       repository: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab
-      tag: "v0.23.3-9e17b88"
+      tag: "v0.23.5-22da957"
       pullPolicy: IfNotPresent
     podSecurityContext:
       fsGroup: 10000
