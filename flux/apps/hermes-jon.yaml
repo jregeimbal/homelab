@@ -31,6 +31,7 @@ spec:
           max_turns: 500
           restart_drain_timeout: 60
           tool_use_enforcement: true
+          reasoning_effort: medium
         dashboard:
           # Authentik SSO (public client, PKCE) is the primary login; basic auth stays as a fallback.
           # Access is limited to the hermes-jon-users group in the authentik-blueprint-sso blueprint.
@@ -52,7 +53,7 @@ spec:
           tool_progress: all
         model:
           base_url: http://jonathans-mac-studio:8000/v1
-          default: mtplx-qwen38-27b-optimized-speed
+          default: mtplx-inkling-2-mini-optimized-quality
           provider: custom
           api_key: "superduper"
         security:
