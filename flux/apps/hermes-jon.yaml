@@ -26,6 +26,10 @@ spec:
       values:
         image_gen:
           provider: openrouter
+        plugins:
+          # v0.23.5 moved discord/telegram into plugins with a 10s default load deadline; their
+          # import takes ~12s on this node, so they get dropped and the gateway comes up api_server-only.
+          load_timeout_seconds: 60
         agent:
           gateway_timeout: 1800
           max_turns: 500
