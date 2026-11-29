@@ -34,8 +34,9 @@ All platforms restricted to specific allowed user IDs.
 
 ### Model Configuration
 
-- **Provider:** auto
-- **Default model:** `mtplx-qwen38-27b-optimized-speed`
+- **Provider:** custom
+- **Default model:** `mtplx-inkling-2-mini-optimized-quality`
+- **Reasoning effort:** `medium`
 - **Base URL:** `http://jonathans-mac-studio:8000/v1` (local workstation; OpenAI-compatible endpoint served by mtplx)
 - **STT:** Enabled (faster-whisper)
 
