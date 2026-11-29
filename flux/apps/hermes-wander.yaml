@@ -129,7 +129,7 @@ spec:
           seccompProfile:
             type: RuntimeDefault
       - name: hermes-desktop
-        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-b6e0771
+        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-9e17b88
         imagePullPolicy: IfNotPresent
         command:
           - hermes
@@ -183,7 +183,7 @@ spec:
         command:
           - /bin/sh
           - -ec
-        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-b6e0771
+        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-9e17b88
         imagePullPolicy: IfNotPresent
         name: copy-hermes-source
         securityContext:
@@ -216,7 +216,7 @@ spec:
         command:
           - /bin/sh
           - -ec
-        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-b6e0771
+        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-9e17b88
         imagePullPolicy: IfNotPresent
         name: bootstrap-home-config
         securityContext:
@@ -240,7 +240,7 @@ spec:
         command:
           - /bin/sh
           - -ec
-        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-b6e0771
+        image: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab:v0.23.3-9e17b88
         imagePullPolicy: IfNotPresent
         name: fix-data-ownership
         securityContext:
@@ -264,7 +264,7 @@ spec:
     fullnameOverride: hermes-wander
     image:
       repository: ghcr.io/jregeimbal/hermes-agent-jregeimbal-homelab
-      tag: "v0.23.3-b6e0771"
+      tag: "v0.23.3-9e17b88"
       pullPolicy: IfNotPresent
     podSecurityContext:
       fsGroup: 10000
