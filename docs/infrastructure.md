@@ -53,6 +53,7 @@ Longhorn provides distributed block storage for the cluster. All persistent volu
 - Authentik (5Gi)
 - Trading Assistant (15Gi: Postgres 10Gi + web 5Gi)
 - Sofarmap (30Gi: Postgres 10Gi + app 20Gi)
+- LiteLLM (5Gi Postgres)
 - All other stateful workloads
 
 ### Configuration
@@ -107,6 +108,7 @@ Tailscale Ingress (HTTPS):
 - Authentik (authentik namespace)
 - Trading Assistant (trading-assistant namespace)
 - Sofarmap (sofarmap namespace)
+- LiteLLM (litellm namespace)
 - Hermes (jon) dashboard, `hermes-jon-dashboard` (jon-agent namespace): `https://hermes-jon.<tailnet>.ts.net`
 - Longhorn UI (longhorn-system namespace, proxied through authentik)
 
@@ -168,6 +170,7 @@ SealedSecrets allows encrypted secrets to be safely committed to Git. The Sealed
 | trading-assistant-ghcr-pull.sealedsecret.yaml | trading-assistant | GHCR read:packages pull token |
 | sofarmap-secrets.sealedsecret.yaml        | sofarmap    | Postgres/OIDC/session keys, Google Maps + OpenRouteService keys |
 | sofarmap-ghcr-pull.sealedsecret.yaml      | sofarmap    | GHCR read:packages pull token |
+| litellm-secrets.sealedsecret.yaml         | litellm     | Postgres password and database URL, master and salt keys, Anthropic and mtplx API keys, OIDC client secret |
 
 ### Tools Required
 
