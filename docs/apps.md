@@ -204,6 +204,7 @@ Both wildcards are expanded in `/v1/models` by querying the provider. The `litel
 ### Access
 
 - **Admin UI:** authentik SSO. Members of `litellm-admins` become `proxy_admin`; others are refused by authentik.
+- **Break-glass UI login:** the database account `admin@litellm.local` (`proxy_admin`) with its own password, for when authentik is down. Shared-secret login is off (`disable_env_credential_login`). To reset the password, create a new invitation link for user `local-admin`.
 - **API:** `Authorization: Bearer <key>`. Create virtual keys in the UI. The master key is for administration only:
   `kubectl get secret -n litellm litellm-secrets -o jsonpath='{.data.LITELLM_MASTER_KEY}' | base64 -d`
 - **Secrets:** `scripts/seal-litellm-secrets.sh` (first install only)
