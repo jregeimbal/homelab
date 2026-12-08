@@ -1,0 +1,289 @@
+---
+# LiteLLM proxy: one OpenAI-compatible endpoint for the local mtplx models on jonathans-mac-studio and
+# for Anthropic, on the tailnet at https://litellm.hartley-gray.ts.net. Admin UI sign-in is authentik SSO.
+# Secrets: litellm-secrets, created by scripts/seal-litellm-secrets.sh.
+
+# ---------------------------------------------------------------- Postgres (keys, users, spend)
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm-postgres
+  namespace: litellm
+spec:
+  selector:
+    app.kubernetes.io/name: litellm-postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: litellm-postgres
+  namespace: litellm
+spec:
+  serviceName: litellm-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: litellm-postgres
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: litellm-postgres
+    spec:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: postgres:18
+          args:
+            - -c
+            - shared_buffers=128MB
+          env:
+            - name: POSTGRES_USER
+              value: litellm
+            - name: POSTGRES_DB
+              value: litellm
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: POSTGRES_PASSWORD
+          ports:
+            - name: postgres
+              containerPort: 5432
+          # Generous timeouts: pg_isready can take seconds on a busy board (see authentik.yaml).
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "litellm", "-d", "litellm"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "litellm", "-d", "litellm"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            # Postgres 18+ images declare VOLUME /var/lib/postgresql (data lives in 18/docker under it);
+            # mounting .../data instead would silently write to an anonymous volume.
+            - name: data
+              mountPath: /var/lib/postgresql
+            - name: run
+              mountPath: /var/run/postgresql
+      volumes:
+        - name: run
+          emptyDir: {}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: longhorn
+        resources:
+          requests:
+            storage: 5Gi
+
+# ---------------------------------------------------------------- LiteLLM
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-config
+  namespace: litellm
+data:
+  config.yaml: |
+    model_list:
+      # Whatever http://jonathans-mac-studio:8000/v1/models serves, listed as mtplx/<upstream id>.
+      - model_name: "mtplx/*"
+        litellm_params:
+          model: "openai/*"
+          api_base: http://jonathans-mac-studio:8000/v1
+          api_key: os.environ/MTPLX_API_KEY
+      - model_name: "anthropic/*"
+        litellm_params:
+          model: "anthropic/*"
+          api_key: os.environ/ANTHROPIC_API_KEY
+    litellm_settings:
+      # Expand the wildcards in /v1/models by asking each provider what it serves.
+      check_provider_endpoint: true
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: litellm
+  namespace: litellm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: litellm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: litellm
+      # config.yaml is read at start: bump this when litellm-config or litellm-secrets changes.
+      annotations:
+        homelab/config-revision: "1"
+    spec:
+      # Service links would inject LITELLM_* variables that LiteLLM could read as its own settings.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: litellm
+          # Pinned by digest: this process holds the provider API keys.
+          image: ghcr.io/berriai/litellm:v1.112.2@sha256:3c608333c550304e7fbfa2bcfc0cb9d6a901bba99d9b797d0ea1e3dcb268ed6f
+          args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: DATABASE_URL
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: LITELLM_MASTER_KEY
+            # Encrypts credentials stored in the database: never change it once set.
+            - name: LITELLM_SALT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: LITELLM_SALT_KEY
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: ANTHROPIC_API_KEY
+            - name: MTPLX_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: MTPLX_API_KEY
+            # authentik SSO. Members of `litellm-admins` become proxy admins; the application's group
+            # binding (authentik-blueprint-sso) stops everyone else at authentik's own sign-in.
+            - name: PROXY_BASE_URL
+              value: https://litellm.hartley-gray.ts.net
+            - name: GENERIC_CLIENT_ID
+              value: litellm
+            - name: GENERIC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: GENERIC_CLIENT_SECRET
+            - name: GENERIC_AUTHORIZATION_ENDPOINT
+              value: https://authentik.hartley-gray.ts.net/application/o/authorize/
+            - name: GENERIC_TOKEN_ENDPOINT
+              value: https://authentik.hartley-gray.ts.net/application/o/token/
+            - name: GENERIC_USERINFO_ENDPOINT
+              value: https://authentik.hartley-gray.ts.net/application/o/userinfo/
+            - name: GENERIC_ROLE_MAPPINGS_GROUP_CLAIM
+              value: groups
+            - name: GENERIC_ROLE_MAPPINGS_ROLES
+              value: "{'proxy_admin': ['litellm-admins']}"
+            - name: GENERIC_ROLE_MAPPINGS_DEFAULT_ROLE
+              value: internal_user_viewer
+          ports:
+            - name: http
+              containerPort: 4000
+          # The first start applies a few hundred database migrations; allow up to 15 minutes.
+          startupProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 90
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 6
+          # Idle use is about 1.1Gi.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/litellm
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: litellm-config
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm
+  namespace: litellm
+spec:
+  type: ClusterIP  # exposed through the Tailscale Ingress below (HTTPS)
+  selector:
+    app.kubernetes.io/name: litellm
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# Tailnet only, with a Let's Encrypt cert issued by Tailscale: https://litellm.hartley-gray.ts.net
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: litellm
+  namespace: litellm
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: litellm
+      port:
+        number: 80
+  tls:
+    - hosts:
+        - litellm

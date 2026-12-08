@@ -18,6 +18,8 @@ resources:
   - sofarmap.yaml
   - sofarmap-secrets.sealedsecret.yaml
   - sofarmap-ghcr-pull.sealedsecret.yaml
+  - litellm.yaml
+  - litellm-secrets.sealedsecret.yaml
   - authentik.yaml
   - authentik-secrets.sealedsecret.yaml
   - authentik-oidc-clients.sealedsecret.yaml

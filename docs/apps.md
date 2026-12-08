@@ -181,6 +181,35 @@ All containers run as non-root with a read-only root filesystem, except Postgres
 
 ---
 
+## LiteLLM (litellm namespace)
+
+**Image:** `ghcr.io/berriai/litellm` (pinned by digest)
+**Manifests:** `flux/apps/litellm.yaml`
+**URL:** `https://litellm.<tailnet>.ts.net` (API), `/ui/` (admin UI)
+
+### Components
+
+| Component | Kind | Details |
+|---|---|---|
+| `litellm-postgres` | StatefulSet + Service | Postgres 18, 5Gi Longhorn. Virtual keys, users and spend. |
+| `litellm` | Deployment | The proxy and admin UI on port 4000. Requests 1Gi, limit 2Gi. |
+
+### Models
+
+- `mtplx/<upstream id>`: whatever `http://jonathans-mac-studio:8000/v1/models` serves
+- `anthropic/<model>`: the `anthropic/*` wildcard
+
+Both wildcards are expanded in `/v1/models` by querying the provider. The `litellm-config` ConfigMap and the secrets are read at start, so bump `homelab/config-revision` after changing either.
+
+### Access
+
+- **Admin UI:** authentik SSO. Members of `litellm-admins` become `proxy_admin`; others are refused by authentik.
+- **API:** `Authorization: Bearer <key>`. Create virtual keys in the UI. The master key is for administration only:
+  `kubectl get secret -n litellm litellm-secrets -o jsonpath='{.data.LITELLM_MASTER_KEY}' | base64 -d`
+- **Secrets:** `scripts/seal-litellm-secrets.sh` (first install only)
+
+---
+
 ## Authentik (authentik namespace)
 
 **Manifests:** `flux/apps/authentik.yaml`, `flux/apps/authentik-secrets.sealedsecret.yaml`
@@ -294,3 +323,4 @@ Custom node dashboard available at `assets/grafana-dashboards/nodes.json`.
 | Grafana    | monitoring  | 5Gi Longhorn| Tailscale Ingress (HTTPS) | 10.5.15     |
 | Trading Assistant | trading-assistant | 15Gi Longhorn (Postgres 10Gi + web 5Gi) | Tailscale Ingress (HTTPS, authentik SSO) | plain manifests |
 | Sofarmap   | sofarmap    | 30Gi Longhorn (Postgres 10Gi + app 20Gi) | Tailscale Ingress (HTTPS, authentik SSO) | plain manifests |
+| LiteLLM    | litellm     | 5Gi Longhorn (Postgres) | Tailscale Ingress (HTTPS, authentik SSO) | plain manifests |
