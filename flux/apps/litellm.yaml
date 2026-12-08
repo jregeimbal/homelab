@@ -110,8 +110,10 @@ metadata:
 data:
   config.yaml: |
     model_list:
-      # Whatever http://jonathans-mac-studio:8000/v1/models serves, listed as mtplx/<upstream id>.
-      - model_name: "mtplx/*"
+      # Whatever http://jonathans-mac-studio:8000/v1/models serves, listed as claude-mtplx/<upstream id>. The
+      # claude- prefix is for clients that only accept Claude-style names; keep it more specific than
+      # "claude-*", which would also capture real Claude names like claude-sonnet-5-5.
+      - model_name: "claude-mtplx/*"
         litellm_params:
           model: "openai/*"
           api_base: http://jonathans-mac-studio:8000/v1
@@ -145,7 +147,7 @@ spec:
         app.kubernetes.io/name: litellm
       # config.yaml is read at start: bump this when litellm-config or litellm-secrets changes.
       annotations:
-        homelab/config-revision: "2"
+        homelab/config-revision: "3"
     spec:
       # Service links would inject LITELLM_* variables that LiteLLM could read as its own settings.
       enableServiceLinks: false

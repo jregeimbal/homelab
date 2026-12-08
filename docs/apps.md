@@ -196,7 +196,7 @@ All containers run as non-root with a read-only root filesystem, except Postgres
 
 ### Models
 
-- `mtplx/<upstream id>`: whatever `http://jonathans-mac-studio:8000/v1/models` serves
+- `claude-mtplx/<upstream id>`: whatever `http://jonathans-mac-studio:8000/v1/models` serves
 - `anthropic/<model>`: the `anthropic/*` wildcard
 
 Both wildcards are expanded in `/v1/models` by querying the provider. The `litellm-config` ConfigMap and the secrets are read at start, so bump `homelab/config-revision` after changing either.
