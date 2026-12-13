@@ -227,5 +227,7 @@ flux/
     ├── trading-assistant-ghcr-pull.sealedsecret.yaml
     ├── sofarmap.yaml           # Travel maps (PostGIS)
     ├── sofarmap-secrets.sealedsecret.yaml
-    └── sofarmap-ghcr-pull.sealedsecret.yaml
+    ├── sofarmap-ghcr-pull.sealedsecret.yaml
+    ├── litellm.yaml            # LLM gateway (+ Postgres)
+    └── litellm-secrets.sealedsecret.yaml
 ```
