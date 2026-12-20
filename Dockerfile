@@ -1,4 +1,4 @@
-FROM nousresearch/hermes-agent:v1.0.3
+FROM nousresearch/hermes-agent:v1.0.8
 # CI: see docs/ci-gates.md for pre-merge gates
 
 RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
